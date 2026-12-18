@@ -4,6 +4,8 @@
 
 Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). It queues AI work, sends each step to a suitable model, checks the output before accepting it, and shows what every agent did on a live dashboard.
 
+Built with AI coding agents; I set the requirements, made the design decisions and reviewed the results.
+
 The source code is private. This page covers the design and the engineering. **A walkthrough is available on request** through my [GitHub profile](https://github.com/yashk3105).
 
 | Stack | |
@@ -26,7 +28,7 @@ Three models work on one task. Claude drafts, ChatGPT and Gemini review independ
 
 ### Usage by model
 
-Tokens, calls, cache hits and failures for each model. In this sample, Gemini runs out of usage partway through the day and ChatGPT takes on more of the work.
+Tokens, calls, cache hits and failures for each model. In this sample, Gemini runs out of usage for a few hours and ChatGPT takes on more of the work.
 
 ![AI usage screen in dark mode: a card for each of four models above a stacked bar chart of tokens per hour](images/agent-usage.png)
 
