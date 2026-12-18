@@ -1,0 +1,124 @@
+# Black Swan
+
+**A multi-agent AI workflow and analytics platform that runs Claude, ChatGPT, Gemini and a local Qwen model as one system.**
+
+Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). It queues AI work, sends each step to a suitable model, checks the output before accepting it, and shows what every agent did on a live dashboard.
+
+The source code is private. This page covers the design and the engineering. **A walkthrough is available on request** through my [GitHub profile](https://github.com/yashk3105).
+
+| Stack | |
+|---|---|
+| **AI** | Claude, ChatGPT, Gemini, Qwen 3.5 9B (local), MCP |
+| **Backend** | Python 3.11, FastAPI, PostgreSQL 16 |
+| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS |
+| **Local inference** | llama.cpp |
+| **Tests** | 2,227 across the backend, the local-model engine and the frontend |
+
+## Screenshots
+
+*All screenshots use made-up sample data. The numbers in them are not results. Navigation and account labels are left out.*
+
+### Agent activity
+
+Three models work on one task. Claude drafts, ChatGPT and Gemini review independently, and the draft is revised until every reviewer approves the final version.
+
+![Agent council screen in dark mode: a draft by Claude, reviews by ChatGPT and Gemini with scores and issues, a revision, and final approval](images/council-session.png)
+
+### Usage by model
+
+Tokens, calls, cache hits and failures for each model. In this sample, Gemini runs out of usage partway through the day and ChatGPT takes on more of the work.
+
+![AI usage screen in dark mode: a card for each of four models above a stacked bar chart of tokens per hour](images/agent-usage.png)
+
+### Qwen Progress
+
+How the local model is doing: audited accuracy, how often it needs help, and where it still fails.
+
+![Qwen Progress screen in light mode: six quality measures, weekly trend charts and ranked failure reasons](images/qwen-progress.png)
+
+### Job queue
+
+What is running, what is waiting, and how close the main model is to its usage limit.
+
+![Background work screen in dark mode: queued jobs by lane and kind, next to usage limit meters](images/job-queue.png)
+
+## Architecture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.svg">
+  <img src="images/architecture-light.svg" alt="Architecture: the dashboard calls an API backed by PostgreSQL. A job runner claims jobs and sends them to a model router for Claude, ChatGPT and Gemini, or to a local Qwen worker reviewed by Claude over MCP. Output passes validation gates and returns to PostgreSQL.">
+</picture>
+
+PostgreSQL is the single source of truth: the queue, the checkpoints and the metrics all live there. Orchestration is ordinary code, so turn order, routing and pass/fail decisions cost no tokens and can be unit tested.
+
+## Hard problems and how I solved them
+
+### 1. Keeping work moving when a model runs out of usage
+
+Each model has its own limits, and they run out at different times.
+
+- One gateway handles every Claude, ChatGPT and Gemini call. It tracks limits and reset times. Where the provider reports usage, calls stop at a set ceiling; otherwise the model is rested after it hits its limit.
+- When a model is out, the call falls back to another one. The log records which model really did the work.
+- Some steps must not fall back silently, such as an independent review. Those name their allowed models and wait if none is available.
+- If every model is out, the job goes back in the queue until the next reset. That wait does not count as a failed attempt.
+
+### 2. A job queue that survives crashes
+
+Jobs can run for many minutes, on a machine that may sleep or restart.
+
+- Workers claim jobs with `FOR UPDATE SKIP LOCKED`, so two workers never take the same row.
+- Each running job holds a lease that a heartbeat extends. If the worker dies, the lease expires and the job is recovered.
+- Final writes check the worker and attempt number, so a worker that lost its job cannot overwrite the new result.
+- Failures retry with exponential backoff. Configuration and sign-in errors fail at once with a clear message.
+- Multi-step agent sessions save a checkpoint after each step. A restart replays finished steps from the database instead of paying for them again.
+- Separate lanes, with slots reserved for work I start by hand, keep long background jobs from blocking it.
+
+### 3. Not trusting model output
+
+A confident answer is not the same as a correct one.
+
+- **Code checks first.** Schemas, required fields, limits and facts that can be looked up are checked without a model.
+- **Then an independent review.** A model that did not write the output scores it against a rubric. Reviewers are not told which model wrote it.
+- **The strictest reviewer decides.** The lowest score must clear the bar, no serious issue may be open, and each approval is tied to a hash of the exact final version.
+- **Failures stay closed.** If no reviewer is available, the output stays blocked.
+
+### 4. Getting useful work from a 9B local model
+
+Qwen 3.5 9B costs nothing per call, but it makes more mistakes and shares memory with everything else on the machine.
+
+- **Memory limits.** One request at a time, an 8K context, a compressed KV cache and background priority. The model loads only when the machine is idle and unloads when I come back.
+- **A verifier in code.** Every decision is checked for valid actions, parameters and IDs. Qwen gets the exact defects and up to two retries, then the decision is escalated.
+- **Review by Claude over MCP.** Claude reviews escalations, failed outcomes and a random sample of approved decisions through a purpose-built MCP server.
+- **Corrections become memory.** Reviews add short rules and examples that are retrieved for later decisions.
+- **Prompt changes must earn their place.** A new prompt replays past reviewed decisions. It goes live only if it scores better with zero regressions.
+
+The random sample matters most: it measures quality on the decisions nobody flagged.
+
+### 5. Metrics that cost nothing to read
+
+Model calls are logged to PostgreSQL, one row each, with tokens, latency, purpose and outcome. The dashboard's metrics are SQL over those rows, with no model calls, so it can refresh every minute for free.
+
+### 6. Accessibility, in light and dark
+
+- Colors are shared tokens. An automated test checks text contrast against WCAG AA in both themes.
+- Charts can be read with the arrow keys. Dialogs manage focus, and status changes are announced to screen readers.
+- Motion is reduced when the system asks for it.
+
+## Measured facts
+
+Checked on December 18, 2026.
+
+| What | Result | How |
+|---|---|---|
+| Backend tests | 1,933 | Collected with pytest |
+| Local-model engine tests | 38 | Collected with pytest |
+| Frontend tests | 256, all passing | Run with the Node.js test runner |
+| Metrics API response time | 9 to 37 ms median | 8 read-only endpoints, 20 requests each after a first request |
+| Slowest first request | 112 ms | The same 8 endpoints |
+| Code size | About 31,800 lines of Python and 22,600 of TypeScript and CSS | Tracked application files, without tests |
+
+Response times were measured on the machine that runs the platform, one request at a time, against its live database. They show page speed, not load capacity.
+
+## Contact
+
+For a walkthrough or questions, see my GitHub profile: [@yashk3105](https://github.com/yashk3105).
