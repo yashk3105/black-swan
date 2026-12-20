@@ -14,7 +14,7 @@ The source code is private. This page covers the design and the engineering. **A
 | **Backend** | Python 3.11, FastAPI, PostgreSQL 16 |
 | **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS |
 | **Local inference** | llama.cpp |
-| **Tests** | 2,227 across the backend, the local-model engine and the frontend |
+| **Tests** | 2,438 across the backend, the local-model engine and the frontend |
 
 ## Screenshots
 
@@ -43,6 +43,12 @@ How the local model is doing: audited accuracy, how often it needs help, and whe
 What is running, what is waiting, and how close the main model is to its usage limit.
 
 ![Background work screen in dark mode: queued jobs by lane and kind, next to usage limit meters](images/job-queue.png)
+
+### Architecture map
+
+A map of the whole system, read from the code and the live database. Clicking a part shows what it uses, its limits and its files.
+
+![Architecture map in dark mode: boxes in six lanes, with the model router selected, its connections highlighted and its details in a side panel](images/architecture-map.png)
 
 ## Architecture
 
@@ -96,6 +102,12 @@ Qwen 3.5 9B costs nothing per call, but it makes more mistakes and shares memory
 
 The random sample matters most: it measures quality on the decisions nobody flagged.
 
+**Update, December 19, 2026.** I paused this decision worker after an architecture review, which also found unfair grading in Qwen's smaller reading tasks. Those tasks continue, under stricter rules:
+
+- None of its answers is shown until another model confirms that exact answer.
+- Its own answers and the ones from plain text rules are scored apart, so neither hides the other's mistakes.
+- A fixed set of 40 documents, labeled by another model, is kept out of all prompt and rule changes.
+
 ### 5. Metrics that cost nothing to read
 
 Model calls are logged to PostgreSQL, one row each, with tokens, latency, purpose and outcome. The dashboard's metrics are SQL over those rows, with no model calls, so it can refresh every minute for free.
@@ -106,18 +118,27 @@ Model calls are logged to PostgreSQL, one row each, with tokens, latency, purpos
 - Charts can be read with the arrow keys. Dialogs manage focus, and status changes are announced to screen readers.
 - Motion is reduced when the system asks for it.
 
+### 7. Documentation that cannot go stale
+
+Architecture diagrams are usually wrong within weeks.
+
+- The map is built by reading the source code as text, without running it, and the live database schema.
+- New screens, endpoints, jobs and tables appear by themselves, marked as auto-discovered. Optional notes add plain-language descriptions.
+- A test adds a screen, an endpoint, a job and a table to a throwaway copy and checks that the map finds all of them.
+- If the database is offline, the last known map stays up and says so.
+
 ## Measured facts
 
-Checked on December 18, 2026.
+Tests and code size were counted on December 19, 2026. Response times are from December 18, 2026.
 
 | What | Result | How |
 |---|---|---|
-| Backend tests | 1,933 | Collected with pytest |
+| Backend tests | 2,115 | Collected with pytest |
 | Local-model engine tests | 38 | Collected with pytest |
-| Frontend tests | 256, all passing | Run with the Node.js test runner |
+| Frontend tests | 285, all passing | Run with the Node.js test runner |
 | Metrics API response time | 9 to 37 ms median | 8 read-only endpoints, 20 requests each after a first request |
 | Slowest first request | 112 ms | The same 8 endpoints |
-| Code size | About 31,800 lines of Python and 22,600 of TypeScript and CSS | Tracked application files, without tests |
+| Code size | About 35,200 lines of Python and 24,700 of TypeScript and CSS | Tracked application files, without tests |
 
 Response times were measured on the machine that runs the platform, one request at a time, against its live database. They show page speed, not load capacity.
 
