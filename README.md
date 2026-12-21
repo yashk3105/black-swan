@@ -14,7 +14,7 @@ The source code is private. This page covers the design and the engineering. **A
 | **Backend** | Python 3.11, FastAPI, PostgreSQL 16 |
 | **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS |
 | **Local inference** | llama.cpp |
-| **Tests** | 2,438 across the backend, the local-model engine and the frontend |
+| **Tests** | 2,613 across the backend, the local-model engine and the frontend |
 
 ## Screenshots
 
@@ -127,18 +127,26 @@ Architecture diagrams are usually wrong within weeks.
 - A test adds a screen, an endpoint, a job and a table to a throwaway copy and checks that the map finds all of them.
 - If the database is offline, the last known map stays up and says so.
 
+### 8. Agents that report success when nothing happened
+
+The worst failures were quiet ones: the system looked busy and healthy while making no progress.
+
+- **A loop that looked like work.** The dashboard showed 449 failed local-model calls. They were the same 3 documents, again and again: Qwen ran out of answer space at 260 tokens, the cut-off answer failed validation, and the job came back to retry forever. Now a cut-off answer gets one retry with twice the space. If that is cut off too, the answer from plain code rules stands and the document moves on. Any other failure sets that document aside for 6 hours instead of blocking the queue. The backlog cleared overnight.
+- **A coding agent that said SUCCESS and changed nothing.** I connect a second coding agent through a shared Google Sheet: one model plans, the other edits a working copy of the repository. Run unattended, the agent was refused every shell command, yet still reported success. I now check the repository itself, not the agent's word: a task counts as done only if files changed and were committed, and a refused task with no changes is reported as blocked. I would not switch off the agent's permission checks to make it pass.
+- **Improvements that have to prove themselves.** A daily round lets one model propose a single change to Qwen's instructions or answer limits. ChatGPT plans it; if its usage is out, Gemini takes over, then Claude. The change goes live only if it gets more answers right on the fixed 40-document test set and nothing more wrong. Ideas that would need new code are kept as notes for me, not applied.
+
 ## Measured facts
 
-Tests and code size were counted on December 19, 2026. Response times are from December 18, 2026.
+Tests and code size were counted on December 21, 2026. Response times are from December 18, 2026.
 
 | What | Result | How |
 |---|---|---|
-| Backend tests | 2,115 | Collected with pytest |
-| Local-model engine tests | 38 | Collected with pytest |
-| Frontend tests | 285, all passing | Run with the Node.js test runner |
+| Backend tests | 2,281, all passing | Run with pytest |
+| Local-model engine tests | 38, all passing | Run with pytest |
+| Frontend tests | 294, all passing | Run with the Node.js test runner |
 | Metrics API response time | 9 to 37 ms median | 8 read-only endpoints, 20 requests each after a first request |
 | Slowest first request | 112 ms | The same 8 endpoints |
-| Code size | About 35,200 lines of Python and 24,700 of TypeScript and CSS | Tracked application files, without tests |
+| Code size | About 37,000 lines of Python and 25,300 of TypeScript and CSS | Tracked application files, without tests |
 
 Response times were measured on the machine that runs the platform, one request at a time, against its live database. They show page speed, not load capacity.
 
