@@ -4,6 +4,14 @@
 
 Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). It queues AI work, sends each step to a suitable model, checks the output before accepting it, and shows what every agent did on a live dashboard.
 
+## Objective
+
+Hand repetitive, judgment-heavy work to AI agents without trusting them blindly. Black Swan is built around three ideas:
+
+- **Use the cheapest model that can do the job.** A free local model takes routine work; stronger hosted models check it and take what it can't do.
+- **Never accept unchecked output.** Code checks come first, then an independent review by a different model. If no reviewer is available, the output stays blocked.
+- **Keep running when a provider doesn't.** Usage limits, outages and crashes slow the work down but don't stop it or lose it.
+
 Built with AI coding agents; I set the requirements, made the design decisions and reviewed the results.
 
 The source code is private. This page covers the design and the engineering. **A walkthrough is available on request** through my [GitHub profile](https://github.com/yashk3105).
