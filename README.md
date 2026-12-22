@@ -6,6 +6,20 @@ Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). 
 
 **This is my personal project.** It isn't connected to, sponsored by or endorsed by any employer, past or present.
 
+## The problem it solves
+
+Companies want AI to take over repetitive work, but one model on its own isn't something to build a process on.
+
+| What goes wrong | What it costs a business | What Black Swan does |
+|---|---|---|
+| A provider hits its limit or goes down | Work stops, often overnight | Another model takes over, or the job waits its turn and goes on by itself |
+| The model is confident and wrong | Someone finds the mistake later, or a customer does | Code checks first, then a different model reviews. Unchecked output stays blocked |
+| Every task goes to the most expensive model | The bill grows with every use | Code rules and a free local model can take small, routine steps. Its answers are checked before use |
+| A job crashes halfway | Paid work is done and paid for again | Finished steps are saved and replayed |
+| Nobody can see what the AI did | No way to explain a result or a cost | Every call is on record, with its model, tokens and outcome |
+
+**Who it's for:** teams with steady, judgment-heavy work, such as reading documents, sorting requests or drafting text. Today it runs on one computer for one person. I haven't measured what it would save a company.
+
 ## Objective
 
 Hand repetitive, judgment-heavy work to AI agents without trusting them blindly. Black Swan is built around three ideas:
