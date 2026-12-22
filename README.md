@@ -4,6 +4,8 @@
 
 Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). It queues AI work, sends each step to a suitable model, checks the output before accepting it, and shows what every agent did on a live dashboard.
 
+**This is my personal project.** It isn't connected to, sponsored by or endorsed by any employer, past or present.
+
 ## Objective
 
 Hand repetitive, judgment-heavy work to AI agents without trusting them blindly. Black Swan is built around three ideas:
