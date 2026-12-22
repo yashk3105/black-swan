@@ -18,7 +18,7 @@ Companies want AI to take over repetitive work, but one model on its own isn't s
 | A job crashes halfway | Paid work is done and paid for again | Finished steps are saved and replayed |
 | Nobody can see what the AI did | No way to explain a result or a cost | Every call is on record, with its model, tokens and outcome |
 
-**Who it's for:** teams with steady, judgment-heavy work, such as reading documents, sorting requests or drafting text. Today it runs on one computer for one person. I haven't measured what it would save a company.
+**Who it's for:** teams with steady, judgment-heavy work, such as reading documents, sorting requests or drafting text. I built it for my own use.
 
 ## Objective
 
