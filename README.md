@@ -1,8 +1,27 @@
-# Black Swan
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="./images/hero-phone.svg">
+    <img alt="Black Swan: AI work that goes on when a provider stops, and is checked before it counts. Claude runs out of usage in the middle of a call, ChatGPT takes over, and Gemini reviews the result. Four models work as one system, with 2,613 automated tests." src="./images/hero.svg" width="840">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://yashk3105.github.io/black-swan/"><strong>Try it live</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#the-problem-it-solves">The problem it solves</a>
+  &nbsp;·&nbsp;
+  <a href="#screenshots">Screenshots</a>
+  &nbsp;·&nbsp;
+  <a href="#hard-problems-and-how-i-solved-them">Hard problems</a>
+  &nbsp;·&nbsp;
+  <a href="#measured-facts">Measured facts</a>
+</p>
 
 **A multi-agent AI workflow and analytics platform that runs Claude, ChatGPT, Gemini and a local Qwen model as one system.**
 
 Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). It queues AI work, sends each step to a suitable model, checks the output before accepting it, and shows what every agent did on a live dashboard.
+
+**[Pull the plug](https://yashk3105.github.io/black-swan/):** switch off an AI model in the middle of a job, crash the worker or plant a wrong answer, and watch the work go on. It is a small simulation of the rules below, with made-up tasks.
 
 **This is my personal project.** It isn't connected to, sponsored by or endorsed by any employer, past or present.
 
@@ -30,7 +49,7 @@ Hand repetitive, judgment-heavy work to AI agents without trusting them blindly.
 
 Built with AI coding agents; I set the requirements, made the design decisions and reviewed the results.
 
-The source code is private. This page covers the design and the engineering. **A walkthrough is available on request** through my [GitHub profile](https://github.com/yashk3105).
+The source code is private. This page covers the design and the engineering, and the live demo's code is in `docs`. **A walkthrough is available on request** through my [GitHub profile](https://github.com/yashk3105).
 
 | Stack | |
 |---|---|

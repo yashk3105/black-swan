@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Swan: pull the plug</title>
+<meta name="description" content="Three AI models share one job. Switch one off in the middle of it, crash the worker or plant a wrong answer, and watch the work go on.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23163a42'/%3E%3Cpath d='M5 12h8c4 0 4 9 8 9h6' fill='none' stroke='%23f2b45c' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='21' r='2.5' fill='%23f3f6ef'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#f3f6ef;--body:#bfd0cd;--mute:#9ab2b0;--amber:#f2b45c;--live:#7fd6b4;--coral:#ff9079;--blue:#a9c7ff;--plan:#5fa3ab;--line:#2f5e66;--face:#12343d;--well:rgb(12 35 41/.5);color-scheme:dark}
+*{box-sizing:border-box}html{background:#0c2329}
+body{margin:0;min-height:100vh;background:linear-gradient(#163a42,#0c2329);color:var(--body);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:1080px;margin:0 auto;padding:40px 24px 56px}
+h1,h2,h3{color:var(--ink);margin:0;letter-spacing:-.025em;text-wrap:balance}h1{font-size:clamp(30px,5vw,44px);line-height:1.1}h2{font-size:22px;letter-spacing:-.015em}h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0;text-wrap:pretty}.lead{margin-top:10px;font-size:18px;max-width:62ch}.mute{color:var(--mute);font-size:14.5px}
+a{color:var(--amber);text-underline-offset:3px}code,pre,.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;min-height:44px;padding:0 18px;border:1px solid #4c777d;border-radius:10px;background:var(--face);color:var(--ink);font-weight:600;cursor:pointer;touch-action:manipulation;transition:background .16s,transform .1s}
+button:hover:not(:disabled){background:#1b4650}button:active:not(:disabled){transform:scale(.98)}button:disabled{cursor:default}
+button.main{background:var(--amber);border-color:var(--amber);color:#1b1405}button.main:hover:not(:disabled){background:#ffc670}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--well);padding:20px;min-width:0}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;font-size:15px;display:grid;gap:8px;max-width:75ch}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:720px){main{padding:26px 16px 40px}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+.now{display:flex;gap:12px 24px;align-items:center;justify-content:space-between;margin:28px 0 16px;min-height:62px}.now output{font-size:clamp(20px,2.6vw,25px);font-weight:650;letter-spacing:-.015em;line-height:1.25;color:var(--ink);text-wrap:balance}.now .good{color:var(--live)}.now .bad{color:var(--coral)}.now .wait{color:var(--amber)}.now button{flex:none;min-width:112px}
+.lanes{display:grid;grid-template-columns:172px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0e2930}
+.models{display:grid;grid-template-rows:repeat(3,1fr);border-right:1px solid var(--line)}
+.models button{border:0;border-radius:0;background:none;display:grid;grid-template-columns:1fr auto;align-items:center;align-content:center;gap:2px 10px;text-align:left;padding:0 16px;min-height:0;font-size:17px}.models button+button{border-top:1px solid var(--line)}.models button:hover{background:var(--face)!important}.models button:active{transform:none!important}
+.models small{grid-column:1;font-weight:400;font-size:13.5px;color:var(--mute)}.models i{grid-column:2;grid-row:1/3;width:40px;height:24px;border-radius:12px;background:var(--live);position:relative;transition:background .16s}.models i::after{content:"";position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:#0c2329;transition:left .16s}
+.models [aria-checked=false]{color:var(--mute)}.models [aria-checked=false] i{background:#33525a}.models [aria-checked=false] i::after{left:3px;background:var(--mute)}.models [aria-checked=false] small{color:var(--coral)}
+.models :focus-visible{outline-offset:-4px}
+#film{display:block;width:100%;height:288px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 2px 0;font-size:14px;color:var(--mute)}.keys i{display:inline-block;width:16px;height:8px;border-radius:4px;margin-right:7px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}.tools span{font-weight:600;color:var(--ink);margin-right:4px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.mail{display:grid;gap:14px;align-content:start}.mail .steps{display:flex;gap:6px}.steps button{flex:0 1 44px;min-width:0;min-height:44px;padding:0;border-radius:8px;border-color:var(--line);background:none;color:var(--mute)}.steps .saved{background:#1d5a50;border-color:#1d5a50;color:var(--ink)}.steps .here{border-color:var(--amber);color:var(--amber)}.steps [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.mail h3{font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0;margin-bottom:3px}.mail p{color:var(--ink)}.mail .rec{font-size:15px;color:var(--body)}
+.reply{border-left:3px solid var(--line);padding-left:14px;min-height:112px}.reply.saved{border-color:var(--live)}.reply.refused{border-color:var(--coral)}.reply.refused p:first-of-type{text-decoration:line-through;text-decoration-color:var(--coral);text-decoration-thickness:1.5px}.reply .by{font-size:14.5px;color:var(--mute);margin-top:6px}.reply .why{color:var(--coral);margin-top:6px}
+.log{display:flex;flex-direction:column;max-height:430px}.log ol{list-style:none;margin:12px 0 0;padding:0;overflow-y:auto;display:grid;gap:9px;align-content:start}.log li{padding-left:18px;position:relative;font-size:15px}.log li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--line)}.log .cut::before{background:var(--coral)}.log .switch::before,.log .go::before{background:var(--amber)}.log .wait::before{background:none;border:2px solid var(--amber)}.log .caught{color:var(--ink)}.log .caught::before{background:var(--coral);border-radius:2px}.log .saved::before,.log .done::before{background:var(--live)}.log li:first-child{color:var(--ink)}
+.end{margin-top:16px}.end dl{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0}.end div{display:flex;flex-direction:column-reverse}.end dt{font-size:14.5px;color:var(--mute)}.end dd{margin:0;font-size:26px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.log{max-height:320px}}
+@media(max-width:720px){.lanes{grid-template-columns:104px minmax(0,1fr)}#film{height:252px}.models button{grid-template-columns:1fr;align-content:center;gap:3px;padding:0 10px;font-size:15px}.models small{display:none}.models i{grid-column:1;grid-row:2}.tools span{width:100%}.tools button{flex:1 1 auto;padding:0 12px}.now{align-items:flex-start;min-height:70px}.now button{min-width:92px;padding:0 12px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Pull the plug</h1>
+<p class="lead">Three AI models answer the mail of a made-up bicycle shop. Switch one off while it works, and see where the work goes.</p>
+
+<div class="now"><output id="now"></output><button id="play"></button></div>
+
+<div class="lanes">
+  <div class="models" id="models" role="group" aria-label="Models. Switch them on and off"></div>
+  <svg id="film" role="img" aria-label="Which model works, over time. The list below says the same in words"></svg>
+</div>
+<p class="keys"><span><i style="background:var(--amber)"></i>writes</span><span><i style="background:var(--blue)"></i>reviews</span><span><i style="background:var(--coral)"></i>cut off or refused</span><span><i style="background:var(--live);width:9px;height:9px;border-radius:50%"></i>saved</span></p>
+
+<div class="tools"><span>Make trouble</span><button id="number">Invent a number</button><button id="misread">Misread a customer</button><button id="crash">Crash the worker</button></div>
+
+<div class="two">
+  <section class="card mail" id="mail" aria-label="The reply"></section>
+  <section class="card log" aria-labelledby="hl"><h2 id="hl">What happened</h2><ol id="log" tabindex="0" aria-label="What happened, newest first"></ol></section>
+</div>
+<section class="card end" aria-label="The count so far"><dl id="count"></dl></section>
+<p class="visually-hidden" role="status" id="told"></p>
+
+<footer>
+  <p><a href="https://github.com/yashk3105/black-swan">How Black Swan does this for real</a>: the gateway, the queue and the review.</p>
+  <p>This is a simulation. The shop, its mail and all replies are made up, and no AI model is called. The switching, the waiting, the saved steps and the rule that nobody reviews their own work follow the real system in a simpler form. The check for invented numbers really runs, on the text you see. What the reviewer says is written in advance.</p>
+  <p>This is a personal project. It isn't connected to, sponsored by or endorsed by any employer, past or present.</p>
+</footer>
+</main>
+<script type="module">
+import tasks from "./tasks.js";
+import { MODELS, NAMES, crash, headline, sabotage, start, tick, toggle, unchecked } from "./engine.js";
+
+const BEAT = 340, SWAN = `<path fill="#050f12" stroke="#f3f6ef" stroke-width="1.5" stroke-linejoin="round" d="M580 46C585 32 596 27 609 29C631 31 642 50 634 70C629 82 618 93 623 105C642 81 675 82 714 60C711 73 704 84 694 91C714 89 731 83 746 73C742 88 735 98 723 107L751 100C740 124 714 138 678 138L638 138C611 138 595 126 597 107C599 90 617 79 621 62C625 47 610 41 599 47L588 51Z"/><g fill="#f3f6ef" opacity=".85"><path d="M631 112C662 112 685 98 702 80C690 102 665 116 631 112ZM653 124C681 123 708 110 729 92C714 113 686 126 653 124Z"/></g><circle cx="595" cy="41" r="2.5" fill="#f3f6ef"/><path fill="#f2b45c" d="M581 45L590 51L562 62Q563 55 581 45Z"/>`;
+const $ = (id) => document.getElementById(id), film = $("film"), still = matchMedia("(prefers-reduced-motion: reduce)");
+const el = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside.filter((x) => x != null)); return e; };
+let s = start(tasks), playing = !still.matches, last = 0, part = 0, seen = null, swan = null, told = 0;
+
+for (const m of MODELS) {
+  const b = el("button", { onclick: () => { toggle(s, m); draw(); } }, NAMES[m], el("i"), el("small"));
+  b.setAttribute("role", "switch"); b.dataset.model = m; $("models").append(b);
+}
+
+/** The film: one lane for each model, time runs to the right, and the line follows the work. */
+function drawFilm(at) {
+  const W = film.clientWidth, H = film.clientHeight, lane = H / 3, px = W < 480 ? 10 : 15, mid = (m) => MODELS.indexOf(m) * lane + lane / 2 + 12;
+  const shift = Math.max(0, at * px + 24 - W * 0.68), x = (t) => t * px + 24 - shift, out = [];
+  for (let i = 1; i < 3; i++) out.push(`<path d="M0 ${i * lane}H${W}" stroke="#2f5e66"/>`);
+  for (const one of s.off) { const a = Math.max(0, x(one.from)), b = one.to === null ? W : x(one.to); if (b > 0) out.push(`<rect x="${a}" y="${MODELS.indexOf(one.model) * lane + 1}" width="${Math.max(0, b - a)}" height="${lane - 2}" fill="url(#off)"/>`); }
+  for (const t of s.crashes) out.push(`<path d="M${x(t)} 0V${H}" stroke="#ff9079" stroke-width="2" stroke-dasharray="4 5"/>`);
+  const end = (m) => (m.to === null ? at : m.to), marks = s.marks.filter((m) => x(end(m)) > -80);
+  let path = ""; marks.forEach((m, i) => { const y = mid(m.model), a = x(m.from), b = x(end(m)), p = marks[i - 1]; if (!p) path += `M${a} ${y}`; else { const g = Math.max(8, Math.min(26, a - x(end(p)))), py = mid(p.model); path += py === y ? `L${a} ${y}` : `H${a - g}C${a - g / 2} ${py} ${a - g / 2} ${y} ${a} ${y}`; } path += `H${b}`; });
+  const lastMark = s.marks.at(-1); if (lastMark && lastMark.to !== null) path += `H${x(at)}`;
+  out.push(`<path d="${path}" fill="none" stroke="#6f979a" stroke-width="1.6"/>`);
+  for (const m of marks) { const c = m.end === "cut" || m.end === "bad" ? "#ff9079" : m.kind === "write" ? "#f2b45c" : "#a9c7ff", a = x(m.from), b = x(end(m)); out.push(`<rect x="${a}" y="${mid(m.model) - 5}" width="${Math.max(2, b - a)}" height="10" rx="5" fill="${c}"/>`); if (m.end === "cut" || m.end === "bad") out.push(`<path d="M${b - 1} ${mid(m.model) - 12}l9 9m0-9l-9 9" stroke="#ff9079" stroke-width="2.4" stroke-linecap="round"/>`); }
+  for (const c of s.checks) if (!c.ok) out.push(`<path d="M${x(c.t) - 1} ${mid(c.model) - 12}l9 9m0-9l-9 9" stroke="#ff9079" stroke-width="2.4" stroke-linecap="round"/>`);
+  for (const one of s.saved) out.push(`<circle cx="${x(one.t) + 1}" cy="${mid(one.reviewer)}" r="9" fill="#7fd6b4"/><text x="${x(one.t) + 1}" y="${mid(one.reviewer) + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0c2329">${one.step + 1}</text>`);
+  // the swan swims at the end of the line and glides over to the next lane
+  const to = lastMark ? mid(lastMark.model) : mid("claude"); swan = swan === null || still.matches ? to : swan + (to - swan) * 0.16;
+  const down = s.status === "crashed", k = W < 480 ? 0.27 : 0.33;
+  out.push(`<g opacity="${down ? 0.4 : 1}" transform="translate(${x(at) + 6 + 172 * k + 0} ${swan - 141 * k}) scale(${-k} ${k}) translate(-572 0)">${SWAN}</g>`);
+  film.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  film.innerHTML = `<defs><pattern id="off" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b2026"/><path d="M0 0V9" stroke="#2b464d" stroke-width="3"/></pattern></defs>${out.join("")}`;
+}
+
+function drawMail() {
+  const here = Math.min(s.step, tasks.length - 1), i = seen ?? here, task = tasks[i], done = s.saved[i], live = i === s.step ? s.draft : null, box = $("mail");
+  const steps = el("div", { className: "steps" }, ...tasks.map((_, n) => { const b = el("button", { className: s.saved[n] ? "saved" : n === s.step ? "here" : "", disabled: n > here, onclick: () => { seen = n === here && s.status !== "done" ? null : n; drawMail(); box.querySelectorAll(".steps button")[n].focus(); } }, String(n + 1)); b.setAttribute("aria-pressed", n === i); b.setAttribute("aria-label", `Reply ${n + 1}${s.saved[n] ? ", saved" : ""}`); return b; }));
+  const reply = done ? el("div", { className: "reply saved" }, el("h3", {}, "The reply"), el("p", {}, done.text), el("p", { className: "by" }, `${NAMES[done.writer]} wrote it, ${NAMES[done.reviewer]} approved it${done.fixed ? ", after a correction" : ""}.`))
+    : live?.refused ? el("div", { className: "reply refused" }, el("h3", {}, "Refused"), el("p", {}, live.text), el("p", { className: "why" }, s.fix))
+    : live ? el("div", { className: "reply" }, el("h3", {}, "The draft, not checked yet"), el("p", {}, live.text), el("p", { className: "by" }, `Written by ${NAMES[live.writer]}.`))
+    : el("div", { className: "reply" }, el("h3", {}, "The reply"), el("p", { className: "by" }, "Nothing written yet."));
+  const focus = [...box.querySelectorAll(".steps button")].indexOf(document.activeElement);
+  box.replaceChildren(steps, el("div", {}, el("h3", {}, `${task.from} writes`), el("p", {}, task.ask)), el("div", {}, el("h3", {}, "In the shop's records"), el("p", { className: "rec" }, task.record)), reply);
+  if (focus >= 0) box.querySelectorAll(".steps button")[focus].focus();
+}
+
+function draw() {
+  const line = headline(s), now = $("now"), over = s.status === "done"; now.textContent = line.text; now.className = line.mood;
+  $("play").textContent = over ? "Run it again" : playing ? "Pause" : s.t ? "Go on" : "Start"; $("play").className = over || !playing ? "main" : "";
+  for (const b of $("models").children) { const m = b.dataset.model; b.setAttribute("aria-checked", s.up[m]); b.disabled = over; b.querySelector("small").textContent = !s.up[m] ? "out of usage" : s.call?.model === m ? (s.phase === "write" ? "writing" : "reviewing") : "available"; }
+  for (const k of ["number", "misread"]) { $(k).disabled = over; $(k).setAttribute("aria-pressed", s.trouble === k); $(k).style.borderColor = s.trouble === k ? "var(--coral)" : ""; }
+  $("crash").disabled = over || s.status === "crashed";
+  if (s.events.length !== told) {
+    if (s.events.length < told) { $("log").replaceChildren(); told = 0; }
+    for (const e of s.events.slice(told)) $("log").prepend(el("li", { className: e.kind }, e.text));
+    told = s.events.length; $("told").textContent = s.events.at(-1)?.text ?? "";
+  }
+  const c = s.count; $("count").replaceChildren(...[["replies saved", `${s.saved.length} of ${tasks.length}`], ["calls to a model", c.calls], ["calls taken over", c.switched], ["wrong answers caught", c.code + c.reviewer], ["sent without a check", unchecked(s)]].map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, String(v)))));
+  drawMail(); drawFilm(s.t + (over ? 0 : part));
+}
+
+function frame(time) {
+  const gap = Math.min(100, time - last); last = time;
+  if (playing && s.status !== "done") {
+    part += gap / BEAT;
+    if (part >= 1) { part -= 1; const was = s.step; tick(s); if (s.step !== was && s.status !== "done") seen = null; if (s.status === "done") part = 0; draw(); } else if (!still.matches) drawFilm(s.t + part);
+  } else if (!still.matches && swan !== null) { const lane = s.marks.at(-1), h = film.clientHeight / 3, to = lane ? MODELS.indexOf(lane.model) * h + h / 2 + 12 : swan; if (Math.abs(to - swan) > 0.5) drawFilm(s.t + part); }
+  requestAnimationFrame(frame);
+}
+$("play").onclick = () => { if (s.status === "done") { s = start(tasks); swan = null; seen = null; part = 0; playing = true; } else playing = !playing; draw(); };
+$("crash").onclick = () => { crash(s); part = 0; draw(); };
+for (const k of ["number", "misread"]) $(k).onclick = () => { sabotage(s, s.trouble === k ? null : k); draw(); };
+new ResizeObserver(() => drawFilm(s.t + part)).observe(film);
+draw(); requestAnimationFrame((t) => { last = t; frame(t); });
+</script>
+</body>
+</html>
