@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Black Swan: pull the plug</title>
-<meta name="description" content="Three AI models share one job. Switch one off in the middle of it, crash the worker or plant a wrong answer, and watch the work go on.">
+<title>Black Swan: AI work that goes on when a provider stops</title>
+<meta name="description" content="For teams that hand routine work to AI. When one model stops, another takes over, and each result is checked before it counts. Switch a model off and watch the work go on.">
+<link rel="canonical" href="https://yashk3105.github.io/black-swan/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Black Swan"><meta property="og:url" content="https://yashk3105.github.io/black-swan/">
+<meta property="og:title" content="Black Swan: AI work that goes on when a provider stops">
+<meta property="og:description" content="For teams that hand routine work to AI. When one model stops, another takes over, and each result is checked before it counts. Switch a model off and watch the work go on.">
+<meta property="og:image" content="https://yashk3105.github.io/black-swan/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Black Swan. AI work that goes on when a provider stops, and is checked before it counts.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23163a42'/%3E%3Cpath d='M5 12h8c4 0 4 9 8 9h6' fill='none' stroke='%23f2b45c' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='21' r='2.5' fill='%23f3f6ef'/%3E%3C/svg%3E">
 <style>
 :root{--ink:#f3f6ef;--body:#bfd0cd;--mute:#9ab2b0;--amber:#f2b45c;--live:#7fd6b4;--coral:#ff9079;--blue:#a9c7ff;--plan:#5fa3ab;--line:#2f5e66;--face:#12343d;--well:rgb(12 35 41/.5);color-scheme:dark}
@@ -41,12 +47,31 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;font-si
 .end{margin-top:16px}.end dl{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0}.end div{display:flex;flex-direction:column-reverse}.end dt{font-size:14.5px;color:var(--mute)}.end dd{margin:0;font-size:26px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.log{max-height:320px}}
 @media(max-width:720px){.lanes{grid-template-columns:104px minmax(0,1fr)}#film{height:252px}.models button{grid-template-columns:1fr;align-content:center;gap:3px;padding:0 10px;font-size:15px}.models small{display:none}.models i{grid-column:1;grid-row:2}.tools span{width:100%}.tools button{flex:1 1 auto;padding:0 12px}.now{align-items:flex-start;min-height:70px}.now button{min-width:92px;padding:0 12px}}
+/* first screen */
+main{padding-top:0}
+.bar1{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;border-bottom:1px solid var(--line)}
+.name{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:18px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}.name svg{width:26px;height:26px;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.bar1 div{display:flex;align-items:center;gap:20px;font-size:14.5px;color:var(--mute);white-space:nowrap}.bar1 a{padding:11px 0}.bar1 a span{white-space:pre}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px 56px;align-items:center;padding:26px 0 24px}
+.eyebrow{color:var(--amber);font-size:15px;font-weight:600;margin-bottom:8px}
+h1{font-size:36px;line-height:1.12}.lead{margin-top:12px;font-size:17px;max-width:58ch}
+.task1{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin:0 0 14px;padding-top:16px;border-top:1px solid var(--line)}.task1 h2{font-size:20px;color:var(--amber);letter-spacing:-.01em}.task1 p{font-size:15px;color:var(--body)}
+dl.ev{display:grid;gap:14px;margin:0;border-left:2px solid var(--live);padding-left:24px}.ev div{display:flex;flex-direction:column-reverse}.ev dd{margin:0;color:var(--ink);font-size:42px;font-weight:650;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums}.ev dt{color:var(--body);font-size:15.5px}
+.now{margin:0 0 12px;min-height:48px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){main{padding-top:0}.bar1{min-height:52px;gap:10px}.bar1 div{gap:12px;font-size:14px}.hero{gap:16px;padding:18px 0 16px}.eyebrow{font-size:14.5px;margin-bottom:6px}h1{font-size:27px}.lead{font-size:16px;margin-top:8px;line-height:1.45}.task1{padding-top:12px;margin-bottom:12px}.task1 h2{font-size:18px;line-height:1.3}}
+@media(max-width:480px){.bar1 a span{display:none}}
+@media(max-width:860px){dl.ev{grid-template-columns:1fr 1fr;padding-left:14px}.ev dd{font-size:30px}.ev dt{font-size:14.5px;line-height:1.35}.ev div{justify-content:flex-end}}
 </style>
 </head>
 <body>
 <main>
-<h1>Pull the plug</h1>
-<p class="lead">Three AI models answer the mail of a made-up bicycle shop. Switch one off while it works, and see where the work goes.</p>
+<header class="bar1"><span class="name"><svg aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#163a42"/><path d="M5 12h8c4 0 4 9 8 9h6" fill="none" stroke="#f2b45c" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="21" r="2.5" fill="#f3f6ef"/></svg>Black Swan</span><div><span class="pp">Personal project</span><a href="https://github.com/yashk3105/black-swan"><span>Details on </span>GitHub</a></div></header>
+<div class="hero"><div><p class="eyebrow">For teams that hand routine work to AI</p>
+<h1>AI work that goes on when a provider stops, and is checked before it counts.</h1>
+<p class="lead">Claude, ChatGPT, Gemini and a local Qwen model share the work. When one stops, another takes over or the job waits. A different model reviews each result.</p></div>
+<dl class="ev"><div><dt>models work as one system</dt><dd>4</dd></div><div><dt>automated tests</dt><dd>2,613</dd></div></dl></div>
+<div class="task1"><h2>Pull the plug: switch a model off while it works.</h2><p>Here, three of them answer the mail of a made-up bicycle shop.</p></div>
 
 <div class="now"><output id="now"></output><button id="play"></button></div>
 
