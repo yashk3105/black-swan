@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="./images/hero-phone.svg">
-    <img alt="Black Swan: AI work that goes on when a provider stops, and is checked before it counts. Claude runs out of usage in the middle of a call, ChatGPT takes over, and Gemini reviews the result. Four models work as one system, with 2,613 automated tests." src="./images/hero.svg" width="840">
+    <img alt="Black Swan: AI work that goes on when a provider stops, and is checked before it counts. The AI writer runs out of usage in the middle of a call, the AI reviewer takes over, and the backup model reviews the result. Four models work as one system, with 2,613 automated tests." src="./images/hero.svg" width="840">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@
   <a href="#measured-facts">Measured facts</a>
 </p>
 
-**A multi-agent AI workflow and analytics platform that runs Claude, ChatGPT, Gemini and a local Qwen model as one system.**
+**A multi-agent AI workflow and analytics platform that runs an AI writer, an AI reviewer, a backup model and a small local model as one system.**
 
 Black Swan is a personal project by [@yashk3105](https://github.com/yashk3105). It queues AI work, sends each step to a suitable model, checks the output before accepting it, and shows what every agent did on a live dashboard.
 
@@ -53,7 +53,7 @@ The source code is private. This page covers the design and the engineering, and
 
 | Stack | |
 |---|---|
-| **AI** | Claude, ChatGPT, Gemini, Qwen 3.5 9B (local), MCP |
+| **AI** | Three hosted models from different providers, a small local model (9B), MCP |
 | **Backend** | Python 3.11, FastAPI, PostgreSQL 16 |
 | **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS |
 | **Local inference** | llama.cpp |
@@ -61,25 +61,25 @@ The source code is private. This page covers the design and the engineering, and
 
 ## Screenshots
 
-*All screenshots use made-up sample data. The numbers in them are not results. Navigation and account labels are left out.*
+*All screenshots use made-up sample data and name the models by their jobs. The numbers in them are not results. Navigation and account labels are left out.*
 
 ### Agent activity
 
-Three models work on one task. Claude drafts, ChatGPT and Gemini review independently, and the draft is revised until every reviewer approves the final version.
+Three models work on one task. The AI writer drafts, the AI reviewer and the backup model review independently, and the draft is revised until every reviewer approves the final version.
 
-![Agent council screen in dark mode: a draft by Claude, reviews by ChatGPT and Gemini with scores and issues, a revision, and final approval](images/council-session.png)
+![Agent council screen in dark mode: a draft by the AI writer, reviews by two other models with scores and issues, a revision, and final approval](images/council-session.png)
 
 ### Usage by model
 
-Tokens, calls, cache hits and failures for each model. In this sample, Gemini runs out of usage for a few hours and ChatGPT takes on more of the work.
+Tokens, calls, cache hits and failures for each model. In this sample, the backup model runs out of usage for a few hours and the AI reviewer takes on more of the work.
 
 ![AI usage screen in dark mode: a card for each of four models above a stacked bar chart of tokens per hour](images/agent-usage.png)
 
-### Qwen Progress
+### Local model progress
 
 How the local model is doing: audited accuracy, how often it needs help, and where it still fails.
 
-![Qwen Progress screen in light mode: six quality measures, weekly trend charts and ranked failure reasons](images/qwen-progress.png)
+![Local model progress screen in light mode: six quality measures, weekly trend charts and ranked failure reasons](images/local-model-progress.png)
 
 ### Job queue
 
@@ -97,7 +97,7 @@ A map of the whole system, read from the code and the live database. Clicking a 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.svg">
-  <img src="images/architecture-light.svg" alt="Architecture: the dashboard calls an API backed by PostgreSQL. A job runner claims jobs and sends them to a model router for Claude, ChatGPT and Gemini, or to a local Qwen worker reviewed by Claude over MCP. Output passes validation gates and returns to PostgreSQL.">
+  <img src="images/architecture-light.svg" alt="Architecture: the dashboard calls an API backed by PostgreSQL. A job runner claims jobs and sends them to a model router for an AI writer, an AI reviewer and a backup model, or to a small local model whose work an AI reviewer checks over MCP. Output passes validation gates and returns to PostgreSQL.">
 </picture>
 
 PostgreSQL is the single source of truth: the queue, the checkpoints and the metrics all live there. Orchestration is ordinary code, so turn order, routing and pass/fail decisions cost no tokens and can be unit tested.
@@ -108,7 +108,7 @@ PostgreSQL is the single source of truth: the queue, the checkpoints and the met
 
 Each model has its own limits, and they run out at different times.
 
-- One gateway handles every Claude, ChatGPT and Gemini call. It tracks limits and reset times. Where the provider reports usage, calls stop at a set ceiling; otherwise the model is rested after it hits its limit.
+- One gateway handles every call to the three hosted models. It tracks limits and reset times. Where the provider reports usage, calls stop at a set ceiling; otherwise the model is rested after it hits its limit.
 - When a model is out, the call falls back to another one. The log records which model really did the work.
 - Some steps must not fall back silently, such as an independent review. Those name their allowed models and wait if none is available.
 - If every model is out, the job goes back in the queue until the next reset. That wait does not count as a failed attempt.
@@ -135,17 +135,17 @@ A confident answer is not the same as a correct one.
 
 ### 4. Getting useful work from a 9B local model
 
-Qwen 3.5 9B costs nothing per call, but it makes more mistakes and shares memory with everything else on the machine.
+The small local model costs nothing per call, but it makes more mistakes and shares memory with everything else on the machine.
 
 - **Memory limits.** One request at a time, an 8K context, a compressed KV cache and background priority. The model loads only when the machine is idle and unloads when I come back.
-- **A verifier in code.** Every decision is checked for valid actions, parameters and IDs. Qwen gets the exact defects and up to two retries, then the decision is escalated.
-- **Review by Claude over MCP.** Claude reviews escalations, failed outcomes and a random sample of approved decisions through a purpose-built MCP server.
+- **A verifier in code.** Every decision is checked for valid actions, parameters and IDs. The local model gets the exact defects and up to two retries, then the decision is escalated.
+- **Review over MCP.** An AI reviewer checks escalations, failed outcomes and a random sample of approved decisions through a purpose-built MCP server.
 - **Corrections become memory.** Reviews add short rules and examples that are retrieved for later decisions.
 - **Prompt changes must earn their place.** A new prompt replays past reviewed decisions. It goes live only if it scores better with zero regressions.
 
 The random sample matters most: it measures quality on the decisions nobody flagged.
 
-**Update, December 19, 2026.** I paused this decision worker after an architecture review, which also found unfair grading in Qwen's smaller reading tasks. Those tasks continue, under stricter rules:
+**Update, December 19, 2026.** I paused this decision worker after an architecture review, which also found unfair grading in the local model's smaller reading tasks. Those tasks continue, under stricter rules:
 
 - None of its answers is shown until another model confirms that exact answer.
 - Its own answers and the ones from plain text rules are scored apart, so neither hides the other's mistakes.
@@ -174,9 +174,9 @@ Architecture diagrams are usually wrong within weeks.
 
 The worst failures were quiet ones: the system looked busy and healthy while making no progress.
 
-- **A loop that looked like work.** The dashboard showed 449 failed local-model calls. They were the same 3 documents, again and again: Qwen ran out of answer space at 260 tokens, the cut-off answer failed validation, and the job came back to retry forever. Now a cut-off answer gets one retry with twice the space. If that is cut off too, the answer from plain code rules stands and the document moves on. Any other failure sets that document aside for 6 hours instead of blocking the queue. The backlog cleared overnight.
+- **A loop that looked like work.** The dashboard showed 449 failed local-model calls. They were the same 3 documents, again and again: the model ran out of answer space at 260 tokens, the cut-off answer failed validation, and the job came back to retry forever. Now a cut-off answer gets one retry with twice the space. If that is cut off too, the answer from plain code rules stands and the document moves on. Any other failure sets that document aside for 6 hours instead of blocking the queue. The backlog cleared overnight.
 - **A coding agent that said SUCCESS and changed nothing.** I connect a second coding agent through a shared Google Sheet: one model plans, the other edits a working copy of the repository. Run unattended, the agent was refused every shell command, yet still reported success. I now check the repository itself, not the agent's word: a task counts as done only if files changed and were committed, and a refused task with no changes is reported as blocked. I would not switch off the agent's permission checks to make it pass.
-- **Improvements that have to prove themselves.** A daily round lets one model propose a single change to Qwen's instructions or answer limits. ChatGPT plans it; if its usage is out, Gemini takes over, then Claude. The change goes live only if it gets more answers right on the fixed 40-document test set and nothing more wrong. Ideas that would need new code are kept as notes for me, not applied.
+- **Improvements that have to prove themselves.** A daily round lets one model propose a single change to the local model's instructions or answer limits. One model plans it; if its usage is out, another takes over. The change goes live only if it gets more answers right on the fixed 40-document test set and nothing more wrong. Ideas that would need new code are kept as notes for me, not applied.
 
 ## Measured facts
 
