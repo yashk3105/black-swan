@@ -69,7 +69,7 @@ dl.ev{display:grid;gap:14px;margin:0;border-left:2px solid var(--live);padding-l
 <header class="bar1"><span class="name"><svg aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#163a42"/><path d="M5 12h8c4 0 4 9 8 9h6" fill="none" stroke="#f2b45c" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="21" r="2.5" fill="#f3f6ef"/></svg>Black Swan</span><div><span class="pp">Personal project</span><a href="https://github.com/yashk3105/black-swan"><span>Details on </span>GitHub</a></div></header>
 <div class="hero"><div><p class="eyebrow">For teams that hand routine work to AI</p>
 <h1>AI work that goes on when a provider stops, and is checked before it counts.</h1>
-<p class="lead">Claude, ChatGPT, Gemini and a local Qwen model share the work. When one stops, another takes over or the job waits. A different model reviews each result.</p></div>
+<p class="lead">An AI writer, an AI reviewer, a backup model and a small local model share the work. When one stops, another takes over or the job waits. A different model reviews each result.</p></div>
 <dl class="ev"><div><dt>models work as one system</dt><dd>4</dd></div><div><dt>automated tests</dt><dd>2,613</dd></div></dl></div>
 <div class="task1"><h2>Pull the plug: switch a model off while it works.</h2><p>Here, three of them answer the mail of a made-up bicycle shop.</p></div>
 
@@ -98,7 +98,7 @@ dl.ev{display:grid;gap:14px;margin:0;border-left:2px solid var(--live);padding-l
 </main>
 <script type="module">
 import tasks from "./tasks.js";
-import { MODELS, NAMES, crash, headline, sabotage, start, tick, toggle, unchecked } from "./engine.js";
+import { MODELS, NAMES, The, crash, headline, sabotage, start, the, tick, toggle, unchecked } from "./engine.js";
 
 const BEAT = 340, SWAN = `<path fill="#050f12" stroke="#f3f6ef" stroke-width="1.5" stroke-linejoin="round" d="M580 46C585 32 596 27 609 29C631 31 642 50 634 70C629 82 618 93 623 105C642 81 675 82 714 60C711 73 704 84 694 91C714 89 731 83 746 73C742 88 735 98 723 107L751 100C740 124 714 138 678 138L638 138C611 138 595 126 597 107C599 90 617 79 621 62C625 47 610 41 599 47L588 51Z"/><g fill="#f3f6ef" opacity=".85"><path d="M631 112C662 112 685 98 702 80C690 102 665 116 631 112ZM653 124C681 123 708 110 729 92C714 113 686 126 653 124Z"/></g><circle cx="595" cy="41" r="2.5" fill="#f3f6ef"/><path fill="#f2b45c" d="M581 45L590 51L562 62Q563 55 581 45Z"/>`;
 const $ = (id) => document.getElementById(id), film = $("film"), still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -125,7 +125,7 @@ function drawFilm(at) {
   for (const c of s.checks) if (!c.ok) out.push(`<path d="M${x(c.t) - 1} ${mid(c.model) - 12}l9 9m0-9l-9 9" stroke="#ff9079" stroke-width="2.4" stroke-linecap="round"/>`);
   for (const one of s.saved) out.push(`<circle cx="${x(one.t) + 1}" cy="${mid(one.reviewer)}" r="9" fill="#7fd6b4"/><text x="${x(one.t) + 1}" y="${mid(one.reviewer) + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0c2329">${one.step + 1}</text>`);
   // the swan swims at the end of the line and glides over to the next lane
-  const to = lastMark ? mid(lastMark.model) : mid("claude"); swan = swan === null || still.matches ? to : swan + (to - swan) * 0.16;
+  const to = lastMark ? mid(lastMark.model) : mid("writer"); swan = swan === null || still.matches ? to : swan + (to - swan) * 0.16;
   const down = s.status === "crashed", k = W < 480 ? 0.27 : 0.33;
   out.push(`<g opacity="${down ? 0.4 : 1}" transform="translate(${x(at) + 6 + 172 * k + 0} ${swan - 141 * k}) scale(${-k} ${k}) translate(-572 0)">${SWAN}</g>`);
   film.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -135,9 +135,9 @@ function drawFilm(at) {
 function drawMail() {
   const here = Math.min(s.step, tasks.length - 1), i = seen ?? here, task = tasks[i], done = s.saved[i], live = i === s.step ? s.draft : null, box = $("mail");
   const steps = el("div", { className: "steps" }, ...tasks.map((_, n) => { const b = el("button", { className: s.saved[n] ? "saved" : n === s.step ? "here" : "", disabled: n > here, onclick: () => { seen = n === here && s.status !== "done" ? null : n; drawMail(); box.querySelectorAll(".steps button")[n].focus(); } }, String(n + 1)); b.setAttribute("aria-pressed", n === i); b.setAttribute("aria-label", `Reply ${n + 1}${s.saved[n] ? ", saved" : ""}`); return b; }));
-  const reply = done ? el("div", { className: "reply saved" }, el("h3", {}, "The reply"), el("p", {}, done.text), el("p", { className: "by" }, `${NAMES[done.writer]} wrote it, ${NAMES[done.reviewer]} approved it${done.fixed ? ", after a correction" : ""}.`))
+  const reply = done ? el("div", { className: "reply saved" }, el("h3", {}, "The reply"), el("p", {}, done.text), el("p", { className: "by" }, `${The(done.writer)} wrote it, ${the(done.reviewer)} approved it${done.fixed ? ", after a correction" : ""}.`))
     : live?.refused ? el("div", { className: "reply refused" }, el("h3", {}, "Refused"), el("p", {}, live.text), el("p", { className: "why" }, s.fix))
-    : live ? el("div", { className: "reply" }, el("h3", {}, "The draft, not checked yet"), el("p", {}, live.text), el("p", { className: "by" }, `Written by ${NAMES[live.writer]}.`))
+    : live ? el("div", { className: "reply" }, el("h3", {}, "The draft, not checked yet"), el("p", {}, live.text), el("p", { className: "by" }, `Written by ${the(live.writer)}.`))
     : el("div", { className: "reply" }, el("h3", {}, "The reply"), el("p", { className: "by" }, "Nothing written yet."));
   const focus = [...box.querySelectorAll(".steps button")].indexOf(document.activeElement);
   box.replaceChildren(steps, el("div", {}, el("h3", {}, `${task.from} writes`), el("p", {}, task.ask)), el("div", {}, el("h3", {}, "In the shop's records"), el("p", { className: "rec" }, task.record)), reply);

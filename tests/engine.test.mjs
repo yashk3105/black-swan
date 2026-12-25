@@ -17,22 +17,22 @@ function holds(s) {
 test("the check in code finds the invented numbers and nothing else", () => {
   for (const task of tasks) { assert.deepEqual(unsupported(task.good, task), []); assert.deepEqual(unsupported(task.misread, task), []); assert.equal(unsupported(task.number, task).length, 1, task.from); }
 });
-test("without trouble: twelve calls, Claude writes and ChatGPT reviews", () => {
+test("without trouble: twelve calls, the writer writes and the reviewer reviews", () => {
   const s = run(start(tasks)); holds(s);
-  assert.equal(s.count.calls, 12); assert.ok(s.saved.every((one) => one.writer === "claude" && one.reviewer === "chatgpt"));
+  assert.equal(s.count.calls, 12); assert.ok(s.saved.every((one) => one.writer === "writer" && one.reviewer === "reviewer"));
 });
 test("a model that goes out in the middle of a call is replaced", () => {
-  const s = start(tasks); tick(s); tick(s); toggle(s, "claude"); run(s); holds(s);
-  assert.equal(s.marks[0].end, "cut"); assert.equal(s.saved[0].writer, "chatgpt"); assert.equal(s.saved[0].reviewer, "gemini");
+  const s = start(tasks); tick(s); tick(s); toggle(s, "writer"); run(s); holds(s);
+  assert.equal(s.marks[0].end, "cut"); assert.equal(s.saved[0].writer, "reviewer"); assert.equal(s.saved[0].reviewer, "backup");
 });
 test("the last model may write, but its reply stays blocked until someone else can review", () => {
-  const s = start(tasks); toggle(s, "chatgpt"); toggle(s, "gemini"); for (let i = 0; i < 200; i++) tick(s);
+  const s = start(tasks); toggle(s, "reviewer"); toggle(s, "backup"); for (let i = 0; i < 200; i++) tick(s);
   assert.equal(s.saved.length, 0); assert.equal(s.status, "waiting"); assert.match(headline(s).text, /blocked/); assert.equal(s.count.calls, 1);
-  toggle(s, "gemini"); run(s); holds(s); assert.equal(s.saved[0].reviewer, "gemini"); assert.equal(s.count.calls, 12);
+  toggle(s, "backup"); run(s); holds(s); assert.equal(s.saved[0].reviewer, "backup"); assert.equal(s.count.calls, 12);
 });
 test("with every model out the job waits and then goes on", () => {
   const s = start(tasks); MODELS.forEach((m) => toggle(s, m)); for (let i = 0; i < 50; i++) tick(s);
-  assert.equal(s.status, "waiting"); assert.equal(s.count.waits, 1); assert.equal(s.count.calls, 0); toggle(s, "gemini"); toggle(s, "claude"); run(s); holds(s);
+  assert.equal(s.status, "waiting"); assert.equal(s.count.waits, 1); assert.equal(s.count.calls, 0); toggle(s, "backup"); toggle(s, "writer"); run(s); holds(s);
 });
 test("both kinds of wrong answer are caught, by the right check", () => {
   const a = run(sabotage(start(tasks), "number")); holds(a); assert.equal(a.count.code, 1); assert.equal(a.count.reviewer, 0); assert.equal(a.count.calls, 13);

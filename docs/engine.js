@@ -1,10 +1,11 @@
 // The rules of Black Swan's gateway, queue and review, as a small simulation. No model is called.
 // One tick is one short beat. Everything that happens is a consequence of these rules, nothing is a fixed film.
 
-export const MODELS = ["claude", "chatgpt", "gemini"];
-export const NAMES = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini" };
-const WRITERS = ["claude", "chatgpt", "gemini"]; // who writes, in this order, if it is available
-const REVIEWERS = ["chatgpt", "gemini", "claude"]; // who reviews, but never the one who wrote it
+export const MODELS = ["writer", "reviewer", "backup"];
+export const NAMES = { writer: "AI writer", reviewer: "AI reviewer", backup: "Backup model" };
+export const the = (m) => `the ${m === "backup" ? "backup model" : NAMES[m]}`, The = (m) => `T${the(m).slice(1)}`;
+const WRITERS = ["writer", "reviewer", "backup"]; // who writes, in this order, if it is available
+const REVIEWERS = ["reviewer", "backup", "writer"]; // who reviews, but never the one who wrote it
 const WRITE = 5, CHECK = 1, REVIEW = 4, LEASE = 5;
 
 const amounts = (text) => (text.match(/\$?\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/[$,]/g, ""));
@@ -13,7 +14,7 @@ export const unsupported = (reply, task) => { const known = new Set(amounts(`${t
 
 export function start(tasks) {
   return {
-    tasks, t: 0, step: 0, phase: "write", status: "running", up: { claude: true, chatgpt: true, gemini: true }, off: [],
+    tasks, t: 0, step: 0, phase: "write", status: "running", up: { writer: true, reviewer: true, backup: true }, off: [],
     call: null, draft: null, fix: null, trouble: null, standin: {}, idle: 0, saved: [], marks: [], checks: [], crashes: [], events: [], lease: 0,
     count: { calls: 0, switched: 0, code: 0, reviewer: 0, waits: 0, crashes: 0, cut: 0 },
   };
@@ -27,13 +28,13 @@ function begin(s) {
     if (s.status !== "waiting") {
       s.status = "waiting"; s.count.waits++;
       say(s, "wait", s.phase === "write" ? "No model is available. The job waits in the queue. That doesn't count as a failed attempt."
-        : `${NAMES[s.draft.writer]} wrote this reply, so it can't review it. Nobody else is available: the reply stays blocked.`);
+        : `${The(s.draft.writer)} wrote this reply, so it can't review it. Nobody else is available: the reply stays blocked.`);
     }
     return;
   }
-  if (s.status === "waiting") { s.status = "running"; say(s, "go", `${NAMES[model]} is available. The job goes on where it stopped.`); }
+  if (s.status === "waiting") { s.status = "running"; say(s, "go", `${The(model)} is available. The job goes on where it stopped.`); }
   if (model === order[0]) s.standin[s.phase] = null;
-  else { s.count.switched++; if (s.standin[s.phase] !== model) say(s, "switch", `${NAMES[order[0]]} is out. ${NAMES[model]} ${s.phase === "write" ? "writes" : "reviews"} instead.`); s.standin[s.phase] = model; }
+  else { s.count.switched++; if (s.standin[s.phase] !== model) say(s, "switch", `${The(order[0])} is out. ${The(model)} ${s.phase === "write" ? "writes" : "reviews"} instead.`); s.standin[s.phase] = model; }
   s.count.calls++;
   s.call = { model, left: s.phase === "write" ? WRITE : REVIEW };
   s.marks.push({ model, kind: s.phase, step: s.step, from: s.t, to: null, end: null });
@@ -58,13 +59,13 @@ function reviewed(s) {
   const reviewer = s.call.model, task = s.tasks[s.step];
   if (s.draft.kind === "misread") {
     close(s, "bad"); s.count.reviewer++; s.fix = task.objection;
-    say(s, "caught", `Caught by ${NAMES[reviewer]}: ${task.objection} It goes back.`);
+    say(s, "caught", `Caught by ${the(reviewer)}: ${task.objection} It goes back.`);
     s.phase = "write"; s.draft = { ...s.draft, refused: true };
     return;
   }
   close(s, "ok");
   s.saved.push({ step: s.step, t: s.t, writer: s.draft.writer, reviewer, text: s.draft.text, fixed: !!s.fix });
-  say(s, "saved", `Reply ${s.step + 1} is saved. ${NAMES[s.draft.writer]} wrote it, ${NAMES[reviewer]} approved it.`);
+  say(s, "saved", `Reply ${s.step + 1} is saved. ${The(s.draft.writer)} wrote it, ${the(reviewer)} approved it.`);
   s.step++; s.phase = "write"; s.draft = s.fix = null;
   if (s.step === s.tasks.length) { s.status = "done"; say(s, "done", "All replies are ready. Each was approved by a model that didn't write it."); }
 }
@@ -90,9 +91,9 @@ export function tick(s) {
 /** A model runs out of usage, or is back. A call that was running on it is cut off and starts again elsewhere. */
 export function toggle(s, model) {
   s.up[model] = !s.up[model];
-  if (s.up[model]) { s.off.findLast((one) => one.model === model).to = s.t; say(s, "on", `${NAMES[model]} is back.`); return s; }
+  if (s.up[model]) { s.off.findLast((one) => one.model === model).to = s.t; say(s, "on", `${The(model)} is back.`); return s; }
   s.off.push({ model, from: s.t, to: null });
-  if (s.call?.model === model) { s.count.cut++; say(s, "cut", `${NAMES[model]} hit its limit in the middle of a call.`); close(s, "cut"); } else say(s, "cut", `${NAMES[model]} hit its limit.`);
+  if (s.call?.model === model) { s.count.cut++; say(s, "cut", `${The(model)} hit its limit in the middle of a call.`); close(s, "cut"); } else say(s, "cut", `${The(model)} hit its limit.`);
   return s;
 }
 
@@ -118,7 +119,7 @@ export function headline(s) {
   if (s.status === "crashed") return { mood: "bad", text: "The worker crashed. The saved replies are safe." };
   if (s.status === "waiting") return { mood: "wait", text: s.phase === "review" ? `${n} is blocked until another model can review it.` : `${n} waits. No model is available.` };
   if (s.phase === "check") return { mood: "", text: `${n}: code checks every number.` };
-  const does = s.phase === "write" ? (s.fix ? "corrects" : "writes") : "reviews";
+  const does = s.phase === "write" ? (s.fix ? "corrects it" : "drafts it") : "reviews it";
   if (!s.call) return { mood: "", text: `${n}: looking for a model.` };
-  return { mood: "", text: `${n}: ${NAMES[s.call.model]} ${does}.` };
+  return { mood: "", text: `${n}: ${the(s.call.model)} ${does}.` };
 }
